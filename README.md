@@ -8,7 +8,8 @@ A lightweight, responsive construction site reporting application for **Bright H
 - **Project register** — maintain project details used by daily reports.
 - **Daily Construction Reports** — record reporting date, weather, site condition, manpower, equipment utilization, work accomplishments, delays, safety observations, instructions, remarks, next-day work plan, preparer/reviewer, and site photos.
 - **Resource register** — optional reusable worker, operator, and equipment information.
-- **Report history** — search and filter saved reports, view report details, edit records, and export PDF.
+- **Report history** — search and filter saved reports, view report details, edit records, and export formal PDF reports.
+- **Formal PDF output** — A4 layout, aligned project information, summary indicators, consistently sized tables, repeating table headers, page numbering, structured report sections, site photos, and prepared/reviewed signature lines.
 - **Local data storage** — uses the browser's IndexedDB database.
 - **JSON backup and restore** — export a backup and restore it in the same or another supported browser.
 - **Responsive layout** — usable on desktop, tablet, and mobile screens.
@@ -75,6 +76,6 @@ bhbi-construction-reporting/
 
 ## Version
 
-**Version 2.0 — GitHub Pages package**
+**Version 2.1 — GitHub Pages package (formal PDF report layout)**
 
 This is a static, client-side application. There is no server component or backend API in this repository.

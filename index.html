@@ -54,9 +54,31 @@ function downloadPDF(id){
     doc.autoTable({startY:y,head:[headers],body:rows,theme:'grid',margin:{left:P.left,right:P.right,top:37,bottom:18},tableWidth:CW,styles:{font:'helvetica',fontSize:7.3,textColor:ink,lineColor:line,lineWidth:.18,cellPadding:{top:2.3,right:2.2,bottom:2.3,left:2.2},overflow:'linebreak',valign:'middle'},headStyles:{fillColor:navy,textColor:[255,255,255],fontStyle:'bold',fontSize:7.1,halign:'left'},alternateRowStyles:{fillColor:[247,249,251]},columnStyles:Object.fromEntries(widths.map((v,i)=>[i,{cellWidth:v}])),rowPageBreak:'avoid',showHead:'everyPage',didDrawPage:()=>{header()}});
   }
   function textBlock(title,value){let y=section(title),txt=clean(value);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...ink);const lines=doc.splitTextToSize(txt,CW);for(const ln of lines){if(y>PH-P.bottom-5){doc.addPage();header();y=39}doc.text(ln,P.left,y);y+=4.2}doc.lastAutoTable={finalY:y+2}}
-  function metaTable(){let y=39;doc.setFillColor(...pale);doc.roundedRect(P.left,y,CW,32,1.5,1.5,'F');const col=CW/2;const fields=[['PROJECT',clean(proj.name)],['REPORT DATE',date],['CLIENT / OWNER',clean(proj.client)],['PROJECT LOCATION',clean(proj.location)],['PREPARED BY',clean(r.preparedBy)],['REVIEWED BY',clean(r.reviewedBy)],['WEATHER',`${clean(r.weather)}${r.temperature?`  |  ${r.temperature} °C`:''}`],['SITE CONDITION',clean(r.siteCondition)]];
-    fields.forEach((f,i)=>{let c=i%2,row=Math.floor(i/2),xx=P.left+5+c*col,yy=y+6+row*7.1;doc.setFont('helvetica','bold');doc.setFontSize(6.3);doc.setTextColor(...muted);doc.text(f[0],xx,yy);doc.setFont('helvetica','normal');doc.setFontSize(7.6);doc.setTextColor(...ink);let val=doc.splitTextToSize(f[1],col-10)[0];doc.text(val,xx,yy+3.3)});
-    let sy=y+38;const boxes=[['TOTAL MANPOWER',String(manpower)],['EQUIPMENT UNITS',String(equipment)],['WORK ACTIVITIES',String(activities)]];const gap=3,bw=(CW-gap*2)/3;boxes.forEach((b,i)=>{let xx=P.left+i*(bw+gap);doc.setDrawColor(...line);doc.setFillColor(255,255,255);doc.roundedRect(xx,sy,bw,15,1,1,'FD');doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(...muted);doc.text(b[0],xx+3,sy+5);doc.setFontSize(12);doc.setTextColor(...navy);doc.text(b[1],xx+3,sy+11.5)});doc.lastAutoTable={finalY:sy+18}}
+  function metaTable(){
+    let y=37;
+    // Prominent project identity panel: visually separates the project from daily site conditions.
+    doc.setFillColor(...navy);doc.roundedRect(P.left,y,CW,34,1.8,1.8,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(190,211,226);doc.text('PROJECT DETAILS',P.left+5,y+6);
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(255,255,255);
+    const projectLines=doc.splitTextToSize(clean(proj.name),CW-48).slice(0,2);
+    doc.text(projectLines,P.left+5,y+14);
+    doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(232,240,246);
+    doc.text(`CLIENT / OWNER: ${clean(proj.client)}`,P.left+5,y+25);
+    const locLines=doc.splitTextToSize(`PROJECT LOCATION: ${clean(proj.location)}`,CW-10).slice(0,1);
+    doc.text(locLines,P.left+5,y+30);
+    // Date block is emphasized at the right edge of the project panel.
+    const bx=PW-P.right-39;
+    doc.setFillColor(255,255,255);doc.roundedRect(bx,y+5,34,23,1.2,1.2,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(...blue);doc.text('REPORT DATE',bx+17,y+11,{align:'center'});
+    doc.setFontSize(8);doc.setTextColor(...navy);doc.text(date,bx+17,y+19,{align:'center'});
+
+    // Daily report information remains distinct from the project identity block.
+    const iy=y+38,ih=22;doc.setFillColor(...pale);doc.roundedRect(P.left,iy,CW,ih,1.3,1.3,'F');
+    const col=CW/2;const fields=[['PREPARED BY',clean(r.preparedBy)],['REVIEWED BY',clean(r.reviewedBy)],['WEATHER',`${clean(r.weather)}${r.temperature?`  |  ${r.temperature} °C`:''}`],['SITE CONDITION',clean(r.siteCondition)]];
+    fields.forEach((f,i)=>{let c=i%2,row=Math.floor(i/2),xx=P.left+5+c*col,yy=iy+7+row*9;doc.setFont('helvetica','bold');doc.setFontSize(6.1);doc.setTextColor(...muted);doc.text(f[0],xx,yy);doc.setFont('helvetica','normal');doc.setFontSize(7.4);doc.setTextColor(...ink);doc.text(doc.splitTextToSize(f[1],col-11)[0],xx,yy+3.5)});
+
+    let sy=iy+27;const boxes=[['TOTAL MANPOWER',String(manpower)],['EQUIPMENT UNITS',String(equipment)],['WORK ACTIVITIES',String(activities)]];const gap=3,bw=(CW-gap*2)/3;boxes.forEach((b,i)=>{let xx=P.left+i*(bw+gap);doc.setDrawColor(...line);doc.setFillColor(255,255,255);doc.roundedRect(xx,sy,bw,15,1,1,'FD');doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(...muted);doc.text(b[0],xx+3,sy+5);doc.setFontSize(12);doc.setTextColor(...navy);doc.text(b[1],xx+3,sy+11.5)});doc.lastAutoTable={finalY:sy+18}
+  }
   header();metaTable();
   table('01  Manpower Deployment',['Trade / Position','Workers','Assigned Activity'],r.manpower,['trade','qty','activity'],[43,22,CW-65]);
   table('02  Equipment Utilization',['Equipment / Unit','Qty','Operating Hrs','Operator','Status'],r.equipment,['name','qty','hours','operator','status'],[43,15,25,45,CW-128]);

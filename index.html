@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b46">
 <meta name="description" content="BHBI Construction Daily Reporting System — project-based daily site reports, manpower, equipment, accomplishments, photos, PDF export, and local backups.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<title>BHBI | Construction Daily Reporting v2.0</title>
+<title>BHBI | Construction Daily Reporting v2.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <style>
@@ -35,7 +35,7 @@ function openReport(id=''){if(!db.projects.length){toast('Add a project first.')
 function readRows(id,keys){return [...$('#'+id).querySelectorAll('tr')].map(tr=>Object.fromEntries(keys.map(k=>[k,tr.querySelector(`[name=${k}]`)?.value||'']))).filter(o=>Object.values(o).some(v=>v.trim()!==''))}
 async function saveReport(e,id){e.preventDefault();let f=Object.fromEntries(new FormData(e.target));let old=db.reports.find(x=>x.id===id);let data={...(old||{}),...f,id:id||uid(),manpower:readRows('manRows',['trade','qty','activity']),equipment:readRows('eqRows',['name','qty','hours','operator','status']),accomplishments:readRows('accRows',['activity','location','qty','unit','remarks']),photos:old?.photos||[]};let files=[...($('#photos')?.files||[])];if(files.length){try{data.photos=await Promise.all(files.slice(0,8).map(file=>compressPhoto(file)))}catch(err){toast('Unable to process a selected photo.');return}}if(old)Object.assign(old,data);else db.reports.push(data);closeModal();await save()}
 function compressPhoto(file){return new Promise((res,rej)=>{let img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{let c=document.createElement('canvas'),s=Math.min(1,1200/img.width,1200/img.height);c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=url})}
-function viewReport(id){let r=db.reports.find(x=>x.id===id);if(!r)return;let manpower=(r.manpower||[]).reduce((s,x)=>s+Number(x.qty||0),0);let eq=(r.equipment||[]).reduce((s,x)=>s+Number(x.qty||0),0);let html=`<div id="reportPreview"><div style="border-bottom:2px solid #173c5d;padding-bottom:12px;margin-bottom:14px"><div style="font:800 12px Manrope;color:#1f5f91;letter-spacing:1px">BRIGHT HERMOSA BUILDERS INC.</div><h2 style="margin:7px 0 4px">DAILY CONSTRUCTION REPORT</h2><div class="muted" style="font-size:12px">${esc(project(r.projectId))} · ${dateFmt(r.date)}</div></div><div class="grid stats" style="grid-template-columns:repeat(3,1fr)">${stat('Manpower',manpower,'Total personnel')}${stat('Equipment',eq,'Total units deployed')}${stat('Work items',(r.accomplishments||[]).length,'Activities recorded')}</div><p><b>Prepared by:</b> ${esc(r.preparedBy||'—')} &nbsp; <b>Reviewed by:</b> ${esc(r.reviewedBy||'—')}</p><p><b>Weather:</b> ${esc(r.weather||'—')} ${r.temperature?`· ${esc(r.temperature)} °C`:''} &nbsp; <b>Site:</b> ${esc(r.siteCondition||'—')}</p>${previewTable('MANPOWER DEPLOYMENT',['Trade','Workers','Assigned activity'],r.manpower,['trade','qty','activity'])}${previewTable('EQUIPMENT UTILIZATION',['Equipment','Qty','Hours','Operator','Status'],r.equipment,['name','qty','hours','operator','status'])}${previewTable('DAILY ACCOMPLISHMENTS',['Activity','Location','Qty','Unit','Remarks'],r.accomplishments,['activity','location','qty','unit','remarks'])}${[['Delays / Constraints',r.delays],['Safety Observations / Incidents',r.safety],['Instructions / Coordination',r.instructions],['General Remarks',r.generalRemarks],['Next Day Work Plan',r.nextPlan]].map(([h,v])=>`<div style="margin:13px 0"><b>${h}</b><p style="white-space:pre-wrap;line-height:1.5">${esc(v||'—')}</p></div>`).join('')}${(r.photos||[]).length?`<b>Site Photos</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${r.photos.map(p=>`<img src="${p}" style="width:180px;height:130px;object-fit:cover;border:1px solid #ddd">`).join('')}</div>`:''}</div><div class="formfoot"><button class="btn" onclick="closeModal()">Close</button><button class="btn" onclick="openReport('${id}')">Edit</button><button class="btn primary" onclick="downloadPDF('${id}')">Download PDF</button></div>`;modal('Daily Construction Report',html)}function previewTable(title,headers,items,keys){return `<div style="margin:15px 0"><b>${title}</b>${items?.length?`<div class="tablewrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${items.map(x=>`<tr>${keys.map(k=>`<td>${esc(x[k]||'—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="muted">No entries.</p>`}</div>`}
+function viewReport(id){let r=db.reports.find(x=>x.id===id);if(!r)return;let manpower=(r.manpower||[]).reduce((s,x)=>s+Number(x.qty||0),0);let eq=(r.equipment||[]).reduce((s,x)=>s+Number(x.qty||0),0);let html=`<div id="reportPreview"><div style="border-bottom:2px solid #173c5d;padding-bottom:12px;margin-bottom:14px"><div style="font:800 12px Manrope;color:#1f5f91;letter-spacing:1px">BRIGHT HERMOSA BUILDERS INC.</div><h2 style="margin:7px 0 4px">DAILY CONSTRUCTION REPORT</h2><div class="muted" style="font-size:12px">${esc(project(r.projectId))} · ${dateFmt(r.date)}</div></div><div class="grid stats" style="grid-template-columns:repeat(3,1fr)">${stat('Manpower',manpower,'Total personnel')}${stat('Equipment',eq,'Total units deployed')}${stat('Work items',(r.accomplishments||[]).length,'Activities recorded')}</div><p><b>Prepared by:</b> ${esc(r.preparedBy||'—')} &nbsp; <b>Reviewed by:</b> ${esc(r.reviewedBy||'—')}</p><p><b>Weather:</b> ${esc(r.weather||'—')} ${r.temperature?`· ${esc(r.temperature)} °C`:''} &nbsp; <b>Site:</b> ${esc(r.siteCondition||'—')}</p>${previewTable('MANPOWER DEPLOYMENT',['Trade','Workers','Assigned activity'],r.manpower,['trade','qty','activity'])}${previewTable('EQUIPMENT UTILIZATION',['Equipment','Qty','Hours','Operator','Status'],r.equipment,['name','qty','hours','operator','status'])}${previewTable('DAILY ACCOMPLISHMENTS',['Activity','Location','Qty','Unit','Remarks'],r.accomplishments,['activity','location','qty','unit','remarks'])}${[['Delays / Constraints',r.delays],['Safety Observations / Incidents',r.safety],['Instructions / Coordination',r.instructions],['General Remarks',r.generalRemarks],['Next Day Work Plan',r.nextPlan]].map(([h,v])=>`<div style="margin:13px 0"><b>${h}</b><p style="white-space:pre-wrap;line-height:1.5">${esc(v||'—')}</p></div>`).join('')}${(r.photos||[]).length?`<b>Site Photos</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${r.photos.map(p=>`<img src="${p}" style="width:180px;height:130px;object-fit:cover;border:1px solid #ddd">`).join('')}</div>`:''}</div><div class="formfoot"><button class="btn" onclick="closeModal()">Close</button><button class="btn" onclick="openReport('${id}')">Edit</button><button class="btn" onclick="downloadPDF('${id}')">A4 PDF</button><button class="btn primary" onclick="downloadMobilePDF('${id}')">Phone-friendly PDF</button></div>`;modal('Daily Construction Report',html)}function previewTable(title,headers,items,keys){return `<div style="margin:15px 0"><b>${title}</b>${items?.length?`<div class="tablewrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${items.map(x=>`<tr>${keys.map(k=>`<td>${esc(x[k]||'—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="muted">No entries.</p>`}</div>`}
 function downloadPDF(id){
   const r=db.reports.find(x=>x.id===id);if(!r)return;
   if(!window.jspdf||!window.jspdf.jsPDF){toast('PDF library unavailable. Connect to the internet and try again.');return}
@@ -89,6 +89,117 @@ function downloadPDF(id){
   doc.setDrawColor(...line);doc.line(P.left,y+13,P.left+65,y+13);doc.line(PW-P.right-65,y+13,PW-P.right,y+13);doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...ink);doc.text('PREPARED BY',P.left,y+17);doc.text('REVIEWED / NOTED BY',PW-P.right-65,y+17);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text(clean(r.preparedBy),P.left,y+21);doc.text(clean(r.reviewedBy),PW-P.right-65,y+21);
   footer();const safeDate=r.date||'undated';const safeName=(proj.name||'Project').replace(/[^a-z0-9-_]+/gi,'_').slice(0,35);doc.save(`BHBI_Daily_Construction_Report_${safeName}_${safeDate}.pdf`)
 }
+function downloadMobilePDF(id){
+  const r=db.reports.find(x=>x.id===id);if(!r)return;
+  if(!window.jspdf||!window.jspdf.jsPDF){toast('PDF library unavailable. Connect to the internet and try again.');return}
+  const {jsPDF}=window.jspdf;
+  // Narrow portrait pages are designed to be read at phone-screen width with minimal zooming.
+  const W=120,H=210,M=9,CW=W-M*2;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:[W,H],compress:true});
+  const navy=[21,48,72],blue=[39,91,130],ink=[45,55,65],muted=[105,116,127],line=[210,218,225],pale=[240,245,248];
+  const proj=db.projects.find(x=>x.id===r.projectId)||{};
+  const clean=v=>(v===undefined||v===null||String(v).trim()==='')?'—':String(v);
+  const date=dateFmt(r.date);
+  const manpower=(r.manpower||[]).reduce((s,v)=>s+(Number(v.qty)||0),0);
+  const equipment=(r.equipment||[]).reduce((s,v)=>s+(Number(v.qty)||0),0);
+  const activities=(r.accomplishments||[]).length;
+  let y=0;
+  function header(){
+    doc.setFillColor(...navy);doc.rect(0,0,W,19,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(255,255,255);
+    doc.text('BRIGHT HERMOSA BUILDERS INC.',M,8);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.8);doc.setTextColor(218,229,237);
+    doc.text('DAILY CONSTRUCTION REPORT',M,13.5);
+    doc.setDrawColor(...blue);doc.setLineWidth(.6);doc.line(M,22,W-M,22);
+  }
+  function footer(){
+    const n=doc.getNumberOfPages();
+    for(let i=1;i<=n;i++){
+      doc.setPage(i);doc.setDrawColor(...line);doc.setLineWidth(.2);doc.line(M,H-10,W-M,H-10);
+      doc.setFont('helvetica','normal');doc.setFontSize(6.8);doc.setTextColor(...muted);
+      doc.text('BHBI | DAILY SITE REPORT',M,H-5.5);
+      doc.text(`${i} / ${n}`,W-M,H-5.5,{align:'right'});
+    }
+  }
+  function newPage(){doc.addPage();header();y=28}
+  function ensure(h){if(y+h>H-14)newPage()}
+  function section(title){
+    ensure(11);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...blue);
+    doc.text(title.toUpperCase(),M,y+4);doc.setDrawColor(...line);doc.setLineWidth(.25);doc.line(M,y+6,W-M,y+6);y+=11;
+  }
+  function wrapped(text,size,width){doc.setFont('helvetica','normal');doc.setFontSize(size);return doc.splitTextToSize(clean(text),width)}
+  function infoCard(title,value){
+    const lines=wrapped(value,9,CW-8),h=8+lines.length*4.4;ensure(h+2);
+    doc.setFillColor(255,255,255);doc.setDrawColor(...line);doc.roundedRect(M,y,CW,h,1,1,'FD');
+    doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...muted);doc.text(title.toUpperCase(),M+4,y+4.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...ink);doc.text(lines,M+4,y+9);y+=h+2;
+  }
+  function recordCard(title,fields){
+    const prepared=fields.map(([k,v])=>({k,v:wrapped(v,8.7,CW-10)}));
+    const h=7+prepared.reduce((s,f)=>s+3.6+f.v.length*4.1,0)+3;ensure(h+2);
+    doc.setFillColor(...pale);doc.setDrawColor(...line);doc.roundedRect(M,y,CW,h,1,1,'FD');
+    doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...navy);doc.text(title,M+4,y+5.5);
+    let yy=y+10;
+    prepared.forEach(f=>{
+      doc.setFont('helvetica','bold');doc.setFontSize(6.6);doc.setTextColor(...muted);doc.text(f.k.toUpperCase(),M+4,yy);
+      yy+=3.2;doc.setFont('helvetica','normal');doc.setFontSize(8.7);doc.setTextColor(...ink);doc.text(f.v,M+4,yy);
+      yy+=f.v.length*4.1+1.2;
+    });
+    y+=h+2;
+  }
+  function paragraph(title,value){
+    section(title);const lines=wrapped(value,9,CW-2);let i=0;
+    while(i<lines.length){
+      let available=Math.floor((H-14-y)/4.5);
+      if(available<1){newPage();continue}
+      const part=lines.slice(i,i+available),h=part.length*4.5+5;ensure(h);
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...ink);doc.text(part,M,y+3);
+      y+=h;i+=part.length;if(i<lines.length)newPage();
+    }
+    y+=2;
+  }
+  header();y=28;
+  // Project identity is the visual anchor of every phone-format report.
+  const projectName=wrapped(proj.name,11,CW-10);
+  const client=wrapped(`CLIENT / OWNER: ${clean(proj.client)}`,8.2,CW-10);
+  const location=wrapped(`PROJECT LOCATION: ${clean(proj.location)}`,8.2,CW-10);
+  const ph=12+projectName.length*5.1+client.length*4+location.length*4+10;ensure(ph);
+  doc.setFillColor(...navy);doc.roundedRect(M,y,CW,ph,1.8,1.8,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(6.8);doc.setTextColor(190,211,226);doc.text('PROJECT DETAILS',M+5,y+6);
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(255,255,255);doc.text(projectName,M+5,y+12);
+  let yy=y+12+projectName.length*5.1+1;
+  doc.setFont('helvetica','normal');doc.setFontSize(8.2);doc.setTextColor(232,240,246);
+  doc.text(client,M+5,yy);yy+=client.length*4+2;doc.text(location,M+5,yy);y+=ph+3;
+  infoCard('Report date',date);
+  section('Daily Site Information');
+  infoCard('Prepared by',r.preparedBy);infoCard('Reviewed by',r.reviewedBy);
+  infoCard('Weather / Temperature',`${clean(r.weather)}${r.temperature?` | ${r.temperature} °C`:''}`);
+  infoCard('Site condition',r.siteCondition);
+  section('Daily Summary');
+  recordCard('Deployment & Activities',[['Total manpower',String(manpower)],['Equipment units',String(equipment)],['Work activities recorded',String(activities)]]);
+  section('01 | Manpower Deployment');
+  if(r.manpower?.length)r.manpower.forEach((v,i)=>recordCard(`Personnel Group ${i+1}`,[['Trade / Position',v.trade],['Workers',v.qty],['Assigned activity',v.activity]]));else infoCard('Manpower','No entries recorded.');
+  section('02 | Equipment Utilization');
+  if(r.equipment?.length)r.equipment.forEach((v,i)=>recordCard(`Equipment ${i+1}`,[['Equipment / Unit',v.name],['Quantity',v.qty],['Operating hours',v.hours],['Operator',v.operator],['Status',v.status]]));else infoCard('Equipment','No entries recorded.');
+  section('03 | Daily Work Accomplishments');
+  if(r.accomplishments?.length)r.accomplishments.forEach((v,i)=>recordCard(`Work Item ${i+1}`,[['Activity',v.activity],['Location / Chainage',v.location],['Quantity',v.qty],['Unit',v.unit],['Remarks',v.remarks]]));else infoCard('Accomplishments','No entries recorded.');
+  paragraph('04 | Delays / Constraints',r.delays);paragraph('05 | Safety Observations / Incidents',r.safety);
+  paragraph('06 | Instructions / Coordination',r.instructions);paragraph('07 | General Remarks',r.generalRemarks);paragraph('08 | Next Day Work Plan',r.nextPlan);
+  if(r.photos?.length){
+    section('09 | Site Photographic Record');
+    r.photos.forEach((src,i)=>{
+      ensure(66);doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...muted);doc.text(`SITE PHOTO ${i+1}`,M,y+3);
+      try{doc.addImage(src,'JPEG',M,y+6,CW,55,undefined,'FAST');doc.setDrawColor(...line);doc.rect(M,y+6,CW,55)}catch(e){doc.setFont('helvetica','italic');doc.setFontSize(8);doc.text('Photo could not be embedded.',M,y+12)}
+      y+=65;
+    });
+  }
+  ensure(27);y+=3;doc.setDrawColor(...line);doc.line(M,y+9,M+43,y+9);doc.line(W-M-43,y+9,W-M,y+9);
+  doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...ink);doc.text('PREPARED BY',M,y+13);doc.text('REVIEWED / NOTED BY',W-M-43,y+13);
+  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text(clean(r.preparedBy),M,y+17);doc.text(clean(r.reviewedBy),W-M-43,y+17);
+  footer();const safeDate=r.date||'undated',safeName=(proj.name||'Project').replace(/[^a-z0-9-_]+/gi,'_').slice(0,35);
+  doc.save(`BHBI_Phone_Daily_Report_${safeName}_${safeDate}.pdf`);
+}
+
 async function remove(k,id){if(!confirm('Delete this record?'))return;db[k]=db[k].filter(x=>x.id!==id);await save()}function backup(){let b=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='BHBI-reporting-backup.json';a.click();URL.revokeObjectURL(a.href)}function restore(e){let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=async()=>{try{let d=JSON.parse(rd.result);if(!Array.isArray(d.projects)||!Array.isArray(d.reports))throw Error('Unrecognized backup file');if(!confirm('Replace current data with this backup?'))return;db={...fresh(),...d};await save();toast('Backup restored.')}catch(err){toast('Import failed: '+err.message)}};rd.readAsText(f)}async function clearAll(){if(!confirm('Permanently clear all BHBI reporting data from this browser? Export a backup first.'))return;db=fresh();await save()}
 // One-time migration: read the previous BHBI local database and convert compatible records.
 async function migrateOld(){try{let req=indexedDB.open('BHBIConstructionOps',1);let old=await new Promise((res,rej)=>{req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});if(!old.objectStoreNames.contains('appdata')){old.close();return}let data=await new Promise((res,rej)=>{let tx=old.transaction('appdata','readonly'),q=tx.objectStore('appdata').get('main');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});old.close();if(!data||(!data.projects?.length&&!data.reports?.length))return;if(!db.projects.length&&!db.reports.length){db.projects=data.projects||[];db.reports=(data.reports||[]).map(r=>({...r,manpower:r.manpower||[],equipment:r.equipment||[],accomplishments:r.accomplishments|| (r.accomplishment?[{activity:r.accomplishment,location:'',qty:'',unit:'',remarks:''}]:[]),generalRemarks:r.generalRemarks||r.remarks||'',delays:r.delays||r.issues||'',nextPlan:r.nextPlan||''}));db.workers=data.manpowerMaster||[];db.equipmentMaster=data.equipmentMaster||[];db.operators=data.operators||[];await save();toast('Previous BHBI records imported into v2.')}}catch(e){console.warn('Legacy migration skipped',e)}}
